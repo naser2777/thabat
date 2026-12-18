@@ -17,7 +17,7 @@
 window.__bip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;try{if(view==='settings')render();}catch(x){}});
 addEventListener('appinstalled',()=>{window.__bip=null;try{if(view==='settings')render();}catch(x){}});
-setTimeout(()=>{var e=document.getElementById('splash');if(e){e.classList.add('out');setTimeout(()=>e.remove(),700);}},2600);
+(function(){var d=false;function off(){if(d)return;d=true;var e=document.getElementById('splash');if(e){e.classList.add('out');setTimeout(function(){e.remove()},700);}}addEventListener('click',function(ev){var s=document.getElementById('splash');if(s&&s.contains(ev.target))off();},true);setTimeout(off,5200);})();
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -461,6 +461,8 @@ html,body{overflow-x:hidden}
 @keyframes spTw{0%,100%{opacity:.25}50%{opacity:1}}
 @keyframes spUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+#splash .spart{position:relative;width:min(90vw,440px);aspect-ratio:4/5;border-radius:30px;overflow:hidden;box-shadow:0 22px 70px rgba(240,195,116,.28),0 0 0 1px rgba(243,226,187,.16);animation:spPop .9s cubic-bezier(.2,.9,.3,1.1) both}
+#splash .spart .hart{position:static;width:100%;height:100%;display:block}
 .donebox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:22px 16px}
 .donebox .ck{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#e3c47e,#b08a45);color:#fff;font-size:46px;box-shadow:0 10px 30px rgba(176,138,69,.4);animation:spPop .7s cubic-bezier(.2,.9,.3,1.3) both}
 .donebox h2{margin:6px 0 0;font-family:var(--display);font-size:26px}
@@ -474,10 +476,7 @@ html,body{overflow-x:hidden}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="tile"><div class="glow"></div>
-<svg viewBox="0 0 100 100"><defs><linearGradient id="spg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecd197"/><stop offset="1" stop-color="#b08a45"/></linearGradient></defs>
-<circle class="st" cx="16" cy="18" r="1.2"/><circle class="st" cx="80" cy="14" r="1.5"/><circle class="st" cx="34" cy="9" r="1"/><circle class="st" cx="90" cy="36" r="1.1"/><circle class="st" cx="9" cy="40" r="1"/><circle class="st" cx="62" cy="8" r="0.9"/>
-<g transform="translate(10.5 17) scale(2.65)"><path class="mt" d="M2 27 L12 11 L16 17 L21 8 L30 27 Z"/><path class="sn" d="M18.3 12.4 L21 8 L23.6 12.2 L21.8 11.2 L20.4 12.6 Z"/><path class="pole" d="M21 8 L21 2.5"/><path class="fl" d="M21 2.5 L26 4.2 L21 5.8 Z"/></g></svg></div>
+<div id="splash" aria-hidden="true"><div class="spart" id="spart"></div>
 <h1>ثبات</h1><p>نضبط الحفظ نجمةً نجمة</p></div>
 <div id="app"></div>
 <script>
@@ -1862,6 +1861,7 @@ load(); render();
 try{ if(window.claude&&window.claude.use) window.claude.use('downloads').then(d=>{DL=d;}).catch(()=>{}); }catch(e){}
 try{ fetch('mushaf.json').then(r=>r.json()).then(j=>{MS=j; if(view==='mushaf') render();}).catch(()=>{}); }catch(e){}
 try{ fetch('quran.json').then(r=>r.json()).then(j=>{Q=j; if(view==='mushaf') render();}).catch(()=>{}); }catch(e){}
+try{const sp=document.getElementById('spart'); if(sp) sp.innerHTML=heroArt(true).replace(/id="h(sky|sun|m1|m2|m3|mist)"/g,'id="s$1"').replace(/url\(#h(sky|sun|m1|m2|m3|mist)\)/g,'url(#s$1)').replace('xMidYMin slice','xMinYMid slice');}catch(e){}
 initDict();
 setTimeout(()=>scheduleNative(false),2500);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ scheduleSoon(); tick(); } });
