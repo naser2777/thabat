@@ -1,6 +1,6 @@
 /* عامل خدمة «ثبات»: يخزّن الملفات ليعمل التطبيق دون إنترنت.
    عند أي تعديل على التطبيق ارفع رقم VERSION ليصل التحديث إلى الأجهزة. */
-const VERSION = 'thabat-v5';
+const VERSION = 'thabat-v6';
 const SHELL = ['./', 'index.html', 'quran.json', 'mushaf.json', 'manifest.webmanifest',
                'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
