@@ -544,7 +544,8 @@ function reviewIds(S){ // مقرر اليوم ناقص ما يُقرأ في رب
 function dayComplete(S){
   const p=S.prog, lesson=lessonIds(S), jan=jannabIds(S), rev=reviewIds(S).need;
   const lessonOk = lesson.length===0 || (p.lesson && p.pr.every(Boolean));
-  return lessonOk && (jan.length===0 || p.jan) && (rev.length===0 || p.rev);
+  const revOk = (S.wird&&S.wird.on) ? !!p.wird : (rev.length===0 || p.rev);
+  return lessonOk && (jan.length===0 || p.jan) && revOk;
 }
 function finishDay(S, dateStr){
   S.late = S.late||{};
@@ -554,7 +555,8 @@ function finishDay(S, dateStr){
   if(S.kKeep && S.kOver!==undefined && S.kOver>=1) S.k=S.kOver;
   delete S.kOver; delete S.kKeep;
   if(S.nextK){S.k=S.nextK; delete S.nextK;}
-  S.day++; S.prog={lesson:false,pr:[0,0,0,0,0],jan:false,rev:false};
+  if(S.wird&&S.wird.on&&S.prog.wird){ const w=S.wird, p1=Math.min(Math.max(1,w.pos||1),604), n=Math.min(w.pages||1,604-p1+1); w.read=(w.read||0)+n; w.days=(w.days||0)+1; w.pos=p1+n; if(w.pos>604){ w.pos=1; w.rounds=(w.rounds||0)+1; } }
+  S.day++; S.prog={lesson:false,pr:[0,0,0,0,0],jan:false,rev:false,wird:false};
   const ja=new Set(jannabIds(S));
   jb.forEach(id=>{ if(!ja.has(id) && !inCycle.has(id)) S.late[id]=oldDay+7; });
   rv.forEach(id=>{ if(S.late[id]!==undefined && S.late[id]<=oldDay) delete S.late[id]; });
@@ -980,8 +982,9 @@ function viewToday(){
   if(S.doneAt&&S.doneAt.date===ymd()&&!UI.reopenDay) return viewDayDone();
   const L=lessonIds(S), J=jannabIds(S), RV=reviewIds(S), p=S.prog;
   const needRev=RV.need;
-  const units=(L.length?6:0)+(J.length?1:0)+(needRev.length?1:0);
-  const done=(L.length?(p.lesson?1:0)+p.pr.reduce((a,b)=>a+(b?1:0),0):0)+(J.length&&p.jan?1:0)+(needRev.length&&p.rev?1:0);
+  const W=(S.wird&&S.wird.on)?S.wird:null;
+  const units=(L.length?6:0)+(J.length?1:0)+(W?1:(needRev.length?1:0));
+  const done=(L.length?(p.lesson?1:0)+p.pr.reduce((a,b)=>a+(b?1:0),0):0)+(J.length&&p.jan?1:0)+(W?(p.wird?1:0):(needRev.length&&p.rev?1:0));
   const frac=units?done/units:1;
   const today=ymd(), last=S.log[S.day-1];
   const away=last?dayDiff(last,today):0;
@@ -991,7 +994,7 @@ function viewToday(){
   if(L.length&&!p.lesson) rem.push('ضبط الجديد');
   if(L.length&&p.pr.some(x=>!x)) rem.push('الصلوات الخمس');
   if(J.length&&!p.jan) rem.push('ربط المحفوظ');
-  if(needRev.length&&!p.rev) rem.push('المراجعة');
+  if(W){ if(!p.wird) rem.push('الورد الثابت'); } else if(needRev.length&&!p.rev) rem.push('المراجعة');
   const ids=[...L,...J,...needRev];
   const nts=S.notes.filter(n=>ids.some(id=>noteIn(n,id)));
   const hello=S.name?`السلام عليكم يا ${esc(S.name)}`:'السلام عليكم';
@@ -1034,14 +1037,14 @@ function viewToday(){
 </div>
    </div>
    <div class="path card">${(()=>{ const npr=p.pr.filter(Boolean).length;
-     const st=[['L','الضبط',!L.length||p.lesson,L.length?'':'—'],['L','التثبيت',!L.length||npr===5,L.length?ar(npr)+'/٥':'—'],['J','ربط المحفوظ',!J.length||p.jan,J.length?ar(J.length):'—'],['R','المراجعة',!needRev.length||p.rev,needRev.length?ar(needRev.length):'—']];
+     const st=[['L','الضبط',!L.length||p.lesson,L.length?'':'—'],['L','التثبيت',!L.length||npr===5,L.length?ar(npr)+'/٥':'—'],['J','ربط المحفوظ',!J.length||p.jan,J.length?ar(J.length):'—'],W?['R','الورد',!!p.wird,ar(wirdRange(W).n)+' ص']:['R','المراجعة',!needRev.length||p.rev,needRev.length?ar(needRev.length):'—']];
      const cur=st.findIndex(x=>!x[2]);
      return st.map((x,i)=>`<button class="pn ${x[2]?'ok':''} ${i===cur?'cur':''}" data-act="goto" data-v="sec-${x[0]}"><span class="pd">${x[2]?'✓':ar(i+1)}</span><b>${x[1]}</b><small>${x[3]}</small></button>`).join('<i class="pl"></i>'); })()}</div></div>
    <div class="stack">
     ${away>=2?`<div class="banner warn">غبتَ ${ar(away-1)} ${away-1>2?'أيام':away-1===2?'يومين':'يومًا'}، لا بأس. البرنامج انتظرك عند اليوم ${ar(S.day)} ويتابع من حيث وصلتَ دون تراكم.</div>`:''}
     ${!memOk?'<div class="banner warn">المتصفح يمنع الحفظ هنا، فلن تبقى بياناتك بعد إغلاق الصفحة.</div>':''}
     ${S.loc?`<div class="banner np"><span class="npi">🕌</span><span id="nextp">${nextText()}</span></div>`:`<div class="banner">اختر مدينتك ليعرض التطبيق أوقات الصلاة ويذكّرك بالنجمات. <button class="btn sub" data-act="gocity" style="min-height:38px;padding:4px 14px;margin-inline-start:6px">اختيار المدينة</button></div>`}
-    ${lesson}${jan}${rev}
+    ${lesson}${jan}${W?wirdCard(W,p):rev}
     ${nts.length?`<details class="card notes" open><summary>ملاحظاتك في ورد اليوم (${ar(nts.length)})</summary>${nts.map(n=>`<div class="nt"><span class="tag">${esc(n.type)}</span><b>${esc(sn(n.s))} ${ar(n.a)}</b>${n.s2?` ↔ <b>${esc(sn(n.s2))} ${ar(n.a2)}</b>`:''}${n.title?`<div style="font-weight:700">${esc(n.title)}</div>`:''}<div>${esc(n.text)}</div></div>`).join('')}</details>`:''}
     <button class="btn block finish" data-act="finish" style="min-height:54px;font-size:18px">أتممتُ ورد اليوم</button>
     ${ok?'':`<p class="todo">لم تُعلَّم بعد: ${rem.join('، ')}. يمكنك إتمام اليوم الآن${L.length&&!p.lesson?'، ويبقى الجديد نفسه للغد لأنه لم يُضبط':''}.</p>`}
@@ -1136,6 +1139,10 @@ function viewProgress(){
      return `<section class="card"><h2 style="margin:0 0 4px;font-family:var(--display)">خطة المراحل المختارة</h2><p class="hint" style="margin:0 0 8px">${sel.length===6?'كل المراحل':sel.map(i=>'المرحلة '+ar(i+1)).join('، ')} · تغيير الاختيار من الإعدادات.</p>
      <div class="tiles"><div class="tile"><b class="num">${ar(rem)}</b><span>نجمة متبقية للحفظ</span></div><div class="tile"><b class="num">${ar(days)}</b><span>يوم برنامج بمقدار ${ar(S.k)} يوميًا</span></div><div class="tile"><b class="num">${ar(Math.ceil(days/7))}</b><span>أسبوعًا تقريبًا</span></div><div class="tile"><b class="num" style="font-size:15px">${rem?esc(dd.toLocaleDateString('ar',{year:'numeric',month:'short',day:'numeric'})):'تمّت'}</b><span>موعد الإتمام المتوقع</span></div></div>
      <p class="hint" style="margin-top:8px">التقدير بافتراض ضبط الجديد كل يوم، ويتأخر الموعد إن لم يُضبط.</p></section>`;})()}
+   ${(()=>{const W=(S.wird&&S.wird.on)?S.wird:null; if(!W) return ''; const pos=Math.min(Math.max(1,W.pos||1),604), remP=604-pos+1, d=Math.ceil(remP/(W.pages||1)); const dd=new Date(); dd.setDate(dd.getDate()+d);
+     return `<section class="card"><h2 style="margin:0 0 4px;font-family:var(--display)">الورد الثابت</h2><p class="hint" style="margin:0 0 8px">ورد يومي ${ar(W.pages)} صفحة بدل المراجعة الدورية.</p>
+     <div class="tiles"><div class="tile"><b class="num">${ar(W.read||0)}</b><span>صفحة قرأتها في الورد</span></div><div class="tile"><b class="num">${ar(W.rounds||0)}</b><span>ختمة مكتملة</span></div><div class="tile"><b class="num">${ar(W.days||0)}</b><span>يوم أتممتَ فيه الورد</span></div><div class="tile"><b class="num">${ar(pos)}</b><span>الصفحة التي تبدأ بها غدًا</span></div></div>
+     <p class="hint" style="margin-top:8px">تُتم هذه الختمة بإذن الله في نحو <b>${esc(dd.toLocaleDateString('ar',{year:'numeric',month:'long',day:'numeric'}))}</b> إن واظبت كل يوم.</p></section>`;})()}
    <section class="card"><h2 style="margin:0 0 4px;font-family:var(--display)">المراحل</h2><p class="hint" style="margin:0 0 6px">كل مرحلة ٥ أجزاء (٤٠ نجمة) بحسب اتجاه حفظك.</p>
     ${stages.map((s,i)=>`<div class="stage"><div class="h"><span>${(S.stages||[]).includes(i)?'◆ ':''}${i===cur?'● ':''}المرحلة ${ar(s.st)} · الأجزاء ${ar(s.a)}${s.a===s.b?'':'–'+ar(s.b)}</span><span class="num">محفوظ ${ar(40-s.rem)}/٤٠${s.rem?' · متبقٍ '+ar(s.rem)+' (≈'+ar(Math.ceil(s.rem/S.k))+' يومًا)':''}</span></div>
      <div class="bar"><i class="m" style="width:${s.m*2.5}%"></i><i class="p" style="width:${s.pg*2.5}%"></i><i class="o" style="width:${s.o*2.5}%"></i></div></div>`).join('')}
@@ -1278,6 +1285,7 @@ function viewSettings(){
    <section class="card"><h2 style="margin:0 0 8px;font-family:var(--display)">المحفوظ سابقًا</h2>
     <p class="hint" style="margin-top:0">الأرباع التي أتقنتَها قبل البرنامج: لا تظهر في الجديد ولا في المتبقي، وتدخل المراجعة الدورية فقط. أضف هنا ما نسيتَ تحديده. وما أُضيف لا يُحذف من هنا، ويمكنك البدء من جديد من «إعادة الضبط».</p>
     ${tgl('oldm','إظهار الأجزاء','إخفاء الأجزاء')}<div ${UI.oldm?'':'hidden'}>${oldMemGrid()}</div></section>
+   ${wirdSettings()}
    <section class="card" id="sec-city"><h2 style="margin:0 0 8px;font-family:var(--display)">التذكير مع الصلوات</h2>
     <label class="f" for="city">المدينة</label>
     <p class="hint" style="margin:0 0 6px">المدينة الحالية: <b>${esc(locName())}</b></p>
@@ -1397,6 +1405,38 @@ function doCheck(){
 const PGS=[[1,1],[2,1],[2,6],[2,17],[2,25],[2,30],[2,38],[2,49],[2,58],[2,62],[2,70],[2,77],[2,84],[2,89],[2,94],[2,102],[2,106],[2,113],[2,120],[2,127],[2,135],[2,142],[2,146],[2,154],[2,164],[2,170],[2,177],[2,182],[2,187],[2,191],[2,197],[2,203],[2,211],[2,216],[2,220],[2,225],[2,231],[2,234],[2,238],[2,246],[2,249],[2,253],[2,257],[2,260],[2,265],[2,270],[2,275],[2,282],[2,283],[3,1],[3,10],[3,16],[3,23],[3,30],[3,38],[3,46],[3,53],[3,62],[3,71],[3,78],[3,84],[3,92],[3,101],[3,109],[3,116],[3,122],[3,133],[3,141],[3,149],[3,154],[3,158],[3,166],[3,174],[3,181],[3,187],[3,195],[4,1],[4,7],[4,12],[4,15],[4,20],[4,24],[4,27],[4,34],[4,38],[4,45],[4,52],[4,60],[4,66],[4,75],[4,80],[4,87],[4,92],[4,95],[4,102],[4,106],[4,114],[4,122],[4,128],[4,135],[4,141],[4,148],[4,155],[4,163],[4,171],[4,176],[5,3],[5,6],[5,10],[5,14],[5,18],[5,24],[5,32],[5,37],[5,42],[5,46],[5,51],[5,58],[5,65],[5,71],[5,77],[5,83],[5,90],[5,96],[5,104],[5,109],[5,114],[6,1],[6,9],[6,19],[6,28],[6,36],[6,45],[6,53],[6,60],[6,69],[6,74],[6,82],[6,91],[6,95],[6,102],[6,111],[6,119],[6,125],[6,132],[6,138],[6,143],[6,147],[6,152],[6,158],[7,1],[7,12],[7,23],[7,31],[7,38],[7,44],[7,52],[7,58],[7,68],[7,74],[7,82],[7,88],[7,96],[7,105],[7,121],[7,131],[7,138],[7,144],[7,150],[7,156],[7,160],[7,164],[7,171],[7,179],[7,188],[7,196],[8,1],[8,9],[8,17],[8,26],[8,34],[8,41],[8,46],[8,53],[8,62],[8,70],[9,1],[9,7],[9,14],[9,21],[9,27],[9,32],[9,37],[9,41],[9,48],[9,55],[9,62],[9,69],[9,73],[9,80],[9,87],[9,94],[9,100],[9,107],[9,112],[9,118],[9,123],[10,1],[10,7],[10,15],[10,21],[10,26],[10,34],[10,43],[10,54],[10,62],[10,71],[10,79],[10,89],[10,98],[10,107],[11,6],[11,13],[11,20],[11,29],[11,38],[11,46],[11,54],[11,63],[11,72],[11,82],[11,89],[11,98],[11,109],[11,118],[12,5],[12,15],[12,23],[12,31],[12,38],[12,44],[12,53],[12,64],[12,70],[12,79],[12,87],[12,96],[12,104],[13,1],[13,6],[13,14],[13,19],[13,29],[13,35],[13,43],[14,6],[14,11],[14,19],[14,25],[14,34],[14,43],[15,1],[15,16],[15,32],[15,52],[15,71],[15,91],[16,7],[16,15],[16,27],[16,35],[16,43],[16,55],[16,65],[16,73],[16,80],[16,88],[16,94],[16,103],[16,111],[16,119],[17,1],[17,8],[17,18],[17,28],[17,39],[17,50],[17,59],[17,67],[17,76],[17,87],[17,97],[17,105],[18,5],[18,16],[18,21],[18,28],[18,35],[18,46],[18,54],[18,62],[18,75],[18,84],[18,98],[19,1],[19,12],[19,26],[19,39],[19,52],[19,65],[19,77],[19,96],[20,13],[20,38],[20,52],[20,65],[20,77],[20,88],[20,99],[20,114],[20,126],[21,1],[21,11],[21,25],[21,36],[21,45],[21,58],[21,73],[21,82],[21,91],[21,102],[22,1],[22,6],[22,16],[22,24],[22,31],[22,39],[22,47],[22,56],[22,65],[22,73],[23,1],[23,18],[23,28],[23,43],[23,60],[23,75],[23,90],[23,105],[24,1],[24,11],[24,21],[24,28],[24,32],[24,37],[24,44],[24,54],[24,59],[24,62],[25,3],[25,12],[25,21],[25,33],[25,44],[25,56],[25,68],[26,1],[26,20],[26,40],[26,61],[26,84],[26,112],[26,137],[26,160],[26,184],[26,207],[27,1],[27,14],[27,23],[27,36],[27,45],[27,56],[27,64],[27,77],[27,89],[28,6],[28,14],[28,22],[28,29],[28,36],[28,44],[28,51],[28,60],[28,71],[28,78],[28,85],[29,7],[29,15],[29,24],[29,31],[29,39],[29,46],[29,53],[29,64],[30,6],[30,16],[30,25],[30,33],[30,42],[30,51],[31,1],[31,12],[31,20],[31,29],[32,1],[32,12],[32,21],[33,1],[33,7],[33,16],[33,23],[33,31],[33,36],[33,44],[33,51],[33,55],[33,63],[34,1],[34,8],[34,15],[34,23],[34,32],[34,40],[34,49],[35,4],[35,12],[35,19],[35,31],[35,39],[35,45],[36,13],[36,28],[36,41],[36,55],[36,71],[37,1],[37,25],[37,52],[37,77],[37,103],[37,127],[37,154],[38,1],[38,17],[38,27],[38,43],[38,62],[38,84],[39,6],[39,11],[39,22],[39,32],[39,41],[39,48],[39,57],[39,68],[39,75],[40,8],[40,17],[40,26],[40,34],[40,41],[40,50],[40,59],[40,67],[40,78],[41,1],[41,12],[41,21],[41,30],[41,39],[41,47],[42,1],[42,11],[42,16],[42,23],[42,32],[42,45],[42,52],[43,11],[43,23],[43,34],[43,48],[43,61],[43,74],[44,1],[44,19],[44,40],[45,1],[45,14],[45,23],[45,33],[46,6],[46,15],[46,21],[46,29],[47,1],[47,12],[47,20],[47,30],[48,1],[48,10],[48,16],[48,24],[48,29],[49,5],[49,12],[50,1],[50,16],[50,36],[51,7],[51,31],[51,52],[52,15],[52,32],[53,1],[53,27],[53,45],[54,7],[54,28],[54,50],[55,17],[55,41],[55,68],[56,17],[56,51],[56,77],[57,4],[57,12],[57,19],[57,25],[58,1],[58,7],[58,12],[58,22],[59,4],[59,10],[59,17],[60,1],[60,6],[60,12],[61,6],[62,1],[62,9],[63,5],[64,1],[64,10],[65,1],[65,6],[66,1],[66,8],[67,1],[67,13],[67,27],[68,16],[68,43],[69,9],[69,35],[70,11],[70,40],[71,11],[72,1],[72,14],[73,1],[73,20],[74,18],[74,48],[75,20],[76,6],[76,26],[77,20],[78,1],[78,31],[79,16],[80,1],[81,1],[82,1],[83,7],[83,35],[85,1],[86,1],[87,16],[89,1],[89,24],[91,1],[92,15],[95,1],[97,1],[98,8],[100,10],[103,1],[106,1],[109,1],[112,1]]; // بداية كل صفحة من ٦٠٤ صفحات [سورة، آية]
 let mp=null, msheet=null, mlink=null, mflash=null, lpT=null, lpFired=false, lpXY=null, swX=null;
 function pageOf(s,a){ let lo=0,hi=603; while(lo<hi){const m=(lo+hi+1)>>1, q=PGS[m]; if(q[0]<s||(q[0]===s&&q[1]<=a)) lo=m; else hi=m-1;} return lo+1; }
+function wirdRange(W){
+  const p1=Math.min(Math.max(1,W.pos||1),604), p2=Math.min(604,p1+(W.pages||1)-1), n=p2-p1+1, st=PGS[p1-1]; let en;
+  if(p2<604){ const nx=PGS[p2]; if(nx[1]>1) en=[nx[0],nx[1]-1]; else { const m=(typeof Q!=='undefined'&&Q&&Q[nx[0]-2])?Q[nx[0]-2].length:0; en=[nx[0]-1,m]; } } else en=[114,6];
+  const e=en[1]?sn(en[0])+' '+ar(en[1]):'نهاية '+sn(en[0]);
+  return {p1,p2,n,st,en,txt:'من '+sn(st[0])+' '+ar(st[1])+' إلى '+e,pg:'صفحة '+ar(p1)+(p2>p1?' – '+ar(p2):'')};
+}
+function wirdCard(W,p){
+  const done=!!p.wird, r=wirdRange(W);
+  return `<section class="card sec ${done?'cdone':''} ${UI['o-R']?'open':''}" id="sec-R">${secHead('R','r','الورد الثابت',done?'قرأتَ وردك، بارك الله فيك':sep(r.pg,ar(r.n)+' صفحة'),done)}<div class="cbody">
+    <p style="margin:0 0 4px;font-weight:600">${esc(r.txt)}</p><p class="hint" style="margin:0 0 10px">${r.pg}</p>
+    <div class="row" style="margin-bottom:8px"><button class="btn line" data-act="mopen" data-s="${r.st[0]}" data-a="${r.st[1]}">فتح في المصحف</button></div>
+    <button class="btn block ${done?'done':'sub'}" data-act="wird">${done?'✓ قرأتُ وردي':'قرأتُ وردي'}</button></div></section>`;
+}
+function wirdSettings(){
+  const W=(S.wird&&S.wird.on)?S.wird:null;
+  let h=`<section class="card"><h2 style="margin:0 0 8px;font-family:var(--display)">طريقة المراجعة</h2>
+    <p class="hint" style="margin-top:0">الأصل مراجعة دورية أسبوعية لنجماتك المتقنة. وإن لم تناسبك فاختر وردًا ثابتًا تحدده بنفسك، فيحلّ محلها في برنامج اليوم ويُتابَع في صفحة الإنجاز.</p>
+    <div class="seg tgrid"><button data-act="wmode" data-v="cyc" class="${W?'':'on'}" aria-pressed="${W?'false':'true'}">مراجعة دورية</button><button data-act="wmode" data-v="fix" class="${W?'on':''}" aria-pressed="${W?'true':'false'}">ورد ثابت</button></div>`;
+  if(W){
+    const st=PGS[Math.min(Math.max(1,W.pos||1),604)-1];
+    const amt=W.unit==='juz'?(W.n===0.5?'نصف جزء':(W.n===1?'جزء':(W.n===2?'جزآن':(W.n%1?ar(String(W.n).replace('.','٫')):ar(W.n))+' أجزاء')))+' (≈ '+ar(W.pages)+' صفحة)':ar(W.n)+(W.n>10?' صفحة':W.n===1?' صفحة':W.n===2?' صفحتان':' صفحات');
+    const sOpts=SURAHS.map((n,i)=>`<option value="${i+1}" ${st[0]===i+1?'selected':''}>${ar(i+1)}. ${esc(n)}</option>`).join('');
+    h+=`<label class="f" style="margin-top:14px">مقدار الورد اليومي</label>
+    <div class="seg tgrid" style="margin-bottom:8px"><button data-act="wunit" data-v="pages" class="${W.unit==='juz'?'':'on'}">بالصفحات</button><button data-act="wunit" data-v="juz" class="${W.unit==='juz'?'on':''}">بالأجزاء</button></div>
+    <div class="row" style="align-items:center"><button class="btn sub" data-act="wstep" data-v="-1" aria-label="إنقاص" style="min-width:56px">−</button><b style="flex:1;text-align:center;font-size:17px">${amt}</b><button class="btn sub" data-act="wstep" data-v="1" aria-label="زيادة" style="min-width:56px">+</button></div>
+    <label class="f" for="ws" style="margin-top:14px">موضع البدء (الورد القادم)</label>
+    <div class="row"><select id="ws" data-act="wstart">${sOpts}</select><input id="wa" data-act="wstart" type="number" min="1" inputmode="numeric" placeholder="الآية" value="${st[1]}"></div>
+    <label class="f" for="wp">أو رقم الصفحة</label><input id="wp" data-act="wpage" type="number" min="1" max="604" inputmode="numeric" value="${W.pos||1}">
+    <p class="hint">وردك القادم: ${esc(wirdRange(W).txt)} (${wirdRange(W).pg}). يتقدم تلقائيًا كل يوم تضغط فيه «قرأتُ وردي» وتتم اليوم، وإذا بلغ آخر المصحف بدأ ختمة جديدة.</p>`;
+  }
+  return h+'</section>';
+}
 function rubOfAy(s,a){ let lo=0,hi=239; while(lo<hi){const m=(lo+hi+1)>>1, r=RUBS[m]; if(r[0]<s||(r[0]===s&&r[1]<=a)) lo=m; else hi=m-1;} return lo+1; }
 function pageAyahs(p){ const out=[]; let s=PGS[p-1][0], a=PGS[p-1][1]; const e=p<604?PGS[p]:[115,1];
   while(s<=114&&!(s===e[0]&&a===e[1])){ out.push([s,a]); a++; if(a>Q[s-1].length){s++;a=1;} } return out; }
@@ -1661,7 +1701,7 @@ function render(){
     if(!(view==='mushaf'&&mfull)) h+=`<nav class="nav"><div>${[['today','اليوم'],['mushaf','المصحف'],['progress','الإنجاز'],['notes','الملاحظات'],['settings','الإعدادات']].map(([v,t])=>`<button data-act="nav" data-v="${v}" class="${view===v?'on':''}" ${view===v?'aria-current="page"':''}>${IC[v==='progress'?'prog':v==='settings'?'set':v]}${t}</button>`).join('')}</div></nav>`;
   }
   if(toast){
-    h+=`<div class="modal" data-act="closetoast"><div class="box" role="dialog" aria-modal="true">${toast.plain?'':'<div class="star">'+PK_ICON+'<span class="burst">'+[...Array(10)].map((_,i)=>`<i style="--r:${i*36}deg"></i>`).join('')+'</span></div>'}<h2>${esc(toast.msg)}</h2>${toast.sub?`<p>${esc(toast.sub)}</p>`:''}${toast.plain?'':`<p class="hint">غدًا يوم البرنامج ${ar(S.day)}: ${esc(lessonIds(S).length?groupRuns(lessonIds(S)).map(r=>runText(r[0],r[1])).join(' و'):'مراجعة')}</p>`}${toast.confirmReset?'<div class="row" style="margin-top:10px"><button class="btn line" data-act="closetoast">تراجع</button><button class="btn" data-act="doreset" style="background:#c0392b;color:#fff">نعم، احذف</button></div>':'<button class="btn block" data-act="closetoast" style="margin-top:10px">حسنًا</button>'}</div></div>`;
+    h+=`<div class="modal" data-act="closetoast"><div class="box" role="dialog" aria-modal="true">${toast.plain?'':'<div class="star">'+PK_ICON+'<span class="burst">'+[...Array(10)].map((_,i)=>`<i style="--r:${i*36}deg"></i>`).join('')+'</span></div>'}<h2>${esc(toast.msg)}</h2>${toast.sub?`<p>${esc(toast.sub)}</p>`:''}${toast.plain?'':`<p class="hint">غدًا يوم البرنامج ${ar(S.day)}: ${esc(lessonIds(S).length?groupRuns(lessonIds(S)).map(r=>runText(r[0],r[1])).join(' و'):'مراجعة')}</p>`}${toast.confirmNext?'<div class="row" style="margin-top:10px"><button class="btn line" data-act="closetoast">ليس الآن</button><button class="btn" data-act="peekyes">نعم، ابدأ من الآن</button></div>':toast.confirmReset?'<div class="row" style="margin-top:10px"><button class="btn line" data-act="closetoast">تراجع</button><button class="btn" data-act="doreset" style="background:#c0392b;color:#fff">نعم، احذف</button></div>':'<button class="btn block" data-act="closetoast" style="margin-top:10px">حسنًا</button>'}</div></div>`;
   }
   if(S&&msheet&&!mlink) h+=sheetHtml();
   if(S&&mlink) h+=`<div class="alertbar" role="alert"><span>اضغط الآية المرتبطة في المصحف</span><div><button data-act="mlinkx">إلغاء</button></div></div>`;
@@ -1681,7 +1721,7 @@ document.addEventListener('click',e=>{
   if(a==='mclose'&&e.target.closest('.box')&&!e.target.closest('button')) return;
   if(a==='msf'||a==='msf2'||a==='mpg') return;
   if(a==='closetoast'){ if(e.target.closest('.box')&&!e.target.closest('button')) return; toast=null; render(); return; }
-  if(a==='name'||a==='name2'||a==='sj'||a==='sr'||a==='city'||a==='meth'||a==='aft'||a==='cust'||a==='rectext'||a==='recstar'||a==='csearch'||a==='email'||a==='tyren'||a==='bkfile') return;
+  if(a==='wstart'||a==='wpage'||a==='name'||a==='name2'||a==='sj'||a==='sr'||a==='city'||a==='meth'||a==='aft'||a==='cust'||a==='rectext'||a==='recstar'||a==='csearch'||a==='email'||a==='tyren'||a==='bkfile') return;
   const v=el.dataset.v;
   if(a==='about'){aboutBack=view==='about'?'settings':view;view='about';render();window.scrollTo(0,0);return;}
   if(a==='aboutclose'){view='today';render();window.scrollTo(0,0);return;}
@@ -1708,8 +1748,13 @@ document.addEventListener('click',e=>{
   if(a==='nword'){notesWord(false);return;}
   if(a==='nshare'){notesWord(true);return;}
   if(a==='ncopy'){const t=notesPlain(); try{navigator.clipboard.writeText(t).then(()=>{toast={msg:'تم النسخ',sub:'الصقه في أي تطبيق.',plain:1};render();},()=>{toast={msg:'تعذّر النسخ',plain:1};render();});}catch(e){toast={msg:'تعذّر النسخ',plain:1};render();} return;}
+  if(a==='wmode'){ if(v==='fix'){ S.wird=(S.wird&&S.wird.pages)?Object.assign(S.wird,{on:true}):{on:true,unit:'pages',n:5,pages:5,pos:1,start:1,read:0,rounds:0,days:0}; } else if(S.wird){ S.wird.on=false; } S.prog.wird=false; save(); render(); return; }
+  if(a==='wunit'){ const w=S.wird; if(w){ if(v==='juz'){ w.unit='juz'; w.n=Math.min(5,Math.max(0.5,Math.round(w.pages/20*2)/2)); w.pages=Math.round(w.n*20); } else { w.unit='pages'; w.n=w.pages; } save(); render(); } return; }
+  if(a==='wstep'){ const w=S.wird; if(w){ const d=+v; if(w.unit==='juz'){ w.n=Math.min(5,Math.max(0.5,w.n+d*0.5)); w.pages=Math.round(w.n*20); } else { w.n=Math.min(40,Math.max(1,w.n+d)); w.pages=w.n; } save(); render(); } return; }
+  if(a==='wird'){ S.prog.wird=!S.prog.wird; save(); render(); return; }
+  if(a==='peekyes'){ toast=null; UI.reopenDay=true; render(); window.scrollTo(0,0); return; }
   if(a==='redoday'){ if(S.undo){ const u=JSON.parse(S.undo); S=u; save(); toast={msg:'أُعيد برنامج اليوم',sub:'يمكنك الآن تعديل ما علّمته ثم إتمامه من جديد.',plain:1}; } render(); window.scrollTo(0,0); return; }
-  if(a==='peekday'){ UI.reopenDay=true; render(); window.scrollTo(0,0); return; }
+  if(a==='peekday'){ toast={msg:'اليوم التالي لم يبدأ بعد',sub:'هل تريد البدء من الآن؟',plain:1,confirmNext:1}; render(); return; }
   if(a==='gocity'){view='settings';mflash=null;UI.cities=true;render();setTimeout(()=>{const x=document.getElementById('sec-city');if(x)x.scrollIntoView({behavior:'smooth',block:'start'});const i=document.getElementById('csr');if(i)try{i.focus({preventScroll:true});}catch(e){}},60);return;}
   if(a==='mfull'){enterFull();return;}
   if(a==='mbg'){S.mbg=+el.dataset.v;save();render();return;}
@@ -1801,6 +1846,8 @@ document.addEventListener('change',e=>{
     else if(a==='tyren'){const i=+el.dataset.i,old=types()[i],nw=el.value.trim(); if(nw&&nw!==old&&!types().includes(nw)){S.types=types().slice();S.types[i]=nw;S.notes.forEach(n=>{if(n.type===old)n.type=nw;});if(nf.type===old)nf.type=nw;if(nf.filter===old)nf.filter=nw;save();} render(); return;}
     else if(a==='bkfile'){const f=el.files&&el.files[0]; if(f){f.text().then(t=>{try{const o=JSON.parse(t); if(!o||!o.mem||!o.k) throw 0; S=o; save(); toast={msg:'تمت الاستعادة من الملف',plain:1};}catch(err){toast={msg:'الملف غير صالح',sub:'اختر ملف نسخة احتياطية من ثبات.',plain:1};} render();});} return;}
     else if(a==='msf2'&&msheet){msheet.s2=el.value?+el.value:null;return;}
+    else if(a==='wstart'&&S.wird){ const sr=+document.getElementById('ws').value; let ay=Math.round(+document.getElementById('wa').value)||1; const mx=(typeof Q!=='undefined'&&Q&&Q[sr-1])?Q[sr-1].length:286; ay=Math.min(Math.max(1,ay),mx); S.wird.pos=pageOf(sr,ay); S.wird.start=S.wird.pos; save(); render(); return; }
+    else if(a==='wpage'&&S.wird){ const pg=Math.round(+el.value); if(pg>=1&&pg<=604){ S.wird.pos=pg; S.wird.start=pg; save(); render(); } return; }
     else if(a==='mpg'){const p=+el.value; if(p>=1&&p<=604){mflash=null;goPage(p);} return;}
     else if(a==='recstar'){rec.id=+el.value;rec.text='';rec.res=null;render();}
     else if(a==='cust'){const la=+document.getElementById('lat').value,ln=+document.getElementById('lng').value; if(isFinite(la)&&isFinite(ln)&&Math.abs(la)<=90&&Math.abs(ln)<=180){S.loc.lat=la;S.loc.lng=ln;icsText='';save();render();}}
