@@ -1,8 +1,8 @@
 /* عامل خدمة «ثبات»: يخزّن الملفات ليعمل التطبيق دون إنترنت.
    عند أي تعديل على التطبيق ارفع رقم VERSION ليصل التحديث إلى الأجهزة. */
-const VERSION = 'thabat-v6';
+const VERSION = 'thabat-v7';
 const SHELL = ['./', 'index.html', 'quran.json', 'mushaf.json', 'manifest.webmanifest',
-               'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+               'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
