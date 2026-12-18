@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "ثبات",
+  "short_name": "ثبات",
+  "description": "إتقان حفظ القرآن بالنجمات: ورد يومي، وتثبيت مع الصلوات، وربط المحفوظ، ومراجعة دورية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1324",
+  "theme_color": "#0d1324",
+  "categories": ["education", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

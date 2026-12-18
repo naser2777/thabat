@@ -5,7 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ثبات</title>
 <meta name="claude:search" content="«ثبات» تطبيق عربي لإتقان حفظ القرآن بطريقة النجمات: نجمة جديدة يوميًا من ربع حزب، وتثبيته مع الصلوات الخمس، ومراجعة قريبة لآخر ٨ أيام، ومراجعة بعيدة أسبوعية. فيه مصحف بصفحات مصحف المدينة يملأ الشاشة ويضيف الملاحظات بالضغط على الآية، وصفحة تعريف، وشاشة إنجاز، ولونان للطالب والطالبة. يشبه متابعات الحفظ وجداول الورد.">
-<meta name="theme-color" content="#0e5a49">
+<meta name="theme-color" content="#0d1324">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ثبات">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+window.__bip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;try{if(view==='settings')render();}catch(x){}});
+addEventListener('appinstalled',()=>{window.__bip=null;try{if(view==='settings')render();}catch(x){}});
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://cdn.jsdelivr.net/npm/@fontsource/amiri-quran@5.3.1/arabic-400.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -445,7 +458,7 @@ function newState(opt){
   // opt: {k, dir, theme, mem:[ids], startPos}
   const S = { v:1, k:opt.k, dir:opt.dir, theme:opt.theme||'a', name:opt.name||'',
     startPos: opt.startPos, mem:{}, day:1, log:{}, prog:{lesson:false,pr:[0,0,0,0,0],jan:false,rev:false},
-    cycle:null, late:{}, loc:null, rem:{on:true,after:20}, err:{}, order:(opt.order||[3,4,0,1,2]), stages:(opt.stages||[]), types:NOTE_TYPES_DEFAULT.slice(), email:'', notes:[], created:Date.now() };
+    cycle:null, late:{}, loc:null, rem:{on:true,after:20}, err:{}, order:(opt.order||[0,1,2,3,4]), stages:(opt.stages||[]), types:NOTE_TYPES_DEFAULT.slice(), email:'', notes:[], created:Date.now() };
   const ids = opt.mem.slice().sort((a,b)=>posOf(S.dir,a)-posOf(S.dir,b));
   ids.forEach(id=>S.mem[id]=OLD);
   ensureCycle(S);
@@ -629,6 +642,14 @@ function oldMemGrid(){
     panel=`<div class="panel"><b>الجزء ${ar(j)}</b>${rows}</div>`; }
   return `<div class="jg">${cells.join('')}</div>${panel}`;
 }
+function pwaCard(){
+  const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  if(standalone) return '';
+  const head='<h2 style="margin:0 0 8px;font-family:var(--display)">تثبيت التطبيق</h2>';
+  if(window.__bip) return `<section class="card">${head}<p class="hint" style="margin-top:0">ثبّت «ثبات» على شاشة هاتفك ليفتح كتطبيق ويعمل دون إنترنت.</p><button class="btn block" data-act="pwainstall">تثبيت التطبيق</button></section>`;
+  if(/iphone|ipad|ipod/i.test(navigator.userAgent)) return `<section class="card">${head}<p class="hint" style="margin:0">في متصفح Safari: اضغط زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»، فيفتح «ثبات» كتطبيق.</p></section>`;
+  return '';
+}
 function mkCopy(b){const fail=()=>{b.textContent='انسخه يدويًا'};try{navigator.clipboard.writeText(FEEDBACK_TO).then(()=>{b.textContent='تم النسخ';setTimeout(()=>{b.textContent='نسخ'},1800)},fail)}catch(e){fail()}}
 const MAKEEN=()=>`<div class="mkfoot"><div class="mkbrand"><span class="mkl"><i class="m1" style="--mk:var(--mk1)"></i><i class="m2" style="--mk:var(--mk2)"></i></span><b>صمّم مع مكين</b></div><p class="mkcap">تريد تطبيقًا بمثل هذا المستوى؟ راسل مكين لتصميمه لك</p><div class="mkrow"><a class="mkmail" href="mailto:${FEEDBACK_TO}?subject=${encodeURIComponent('طلب تصميم تطبيق مع مكين')}&amp;body=${encodeURIComponent('السلام عليكم ورحمة الله وبركاته،\n\nأرغب في تصميم تطبيق مع مكين.\n\nفكرة التطبيق:\n')}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg><span>${FEEDBACK_TO}</span></a><button type="button" class="mkcopy" onclick="mkCopy(this)">نسخ</button></div></div>`;
 function types(){ return (S&&S.types&&S.types.length)?S.types:NOTE_TYPES; }
@@ -653,7 +674,7 @@ const sep=(...p)=>p.map(x=>`<bdi>${x}</bdi>`).join(' · ');
 const ymd=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
 
-function load(){ try{ const r=localStorage.getItem(KEY); if(r){S=JSON.parse(r); Object.keys(S.mem).forEach(k=>{if(S.mem[k]<=0)S.mem[k]=OLD;}); S.late=S.late||{}; S.order=S.order||[3,4,0,1,2]; if(S.nextK){S.k=S.nextK;} delete S.nextK; delete S.kOver; delete S.kKeep; S.loc=S.loc||null; S.rem=S.rem||{on:true,after:20};} }catch(e){memOk=false} }
+function load(){ try{ const r=localStorage.getItem(KEY); if(r){S=JSON.parse(r); Object.keys(S.mem).forEach(k=>{if(S.mem[k]<=0)S.mem[k]=OLD;}); S.late=S.late||{}; S.order=S.order||[0,1,2,3,4]; if(S.nextK){S.k=S.nextK;} delete S.nextK; delete S.kOver; delete S.kKeep; S.loc=S.loc||null; S.rem=S.rem||{on:true,after:20};} }catch(e){memOk=false} }
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){memOk=false} scheduleSoon(); }
 function applyTheme(){
   const r=document.documentElement;
@@ -837,7 +858,7 @@ function makeNativeDict(){
 
 /* ===== الإعداد الأول ===== */
 function initSetup(){
-  setup={stages:[],theme:'a',name:'',dir:'asc',k:1,mem:new Set(),startId:null,open:null,order:[3,4,0,1,2]};
+  setup={stages:[],theme:'a',name:'',dir:'asc',k:1,mem:new Set(),startId:null,open:null,order:[0,1,2,3,4]};
 }
 function autoStart(){
   for(let p=1;p<=240;p++){const id=idAt(setup.dir,p); if(!setup.mem.has(id)) return p;}
@@ -879,7 +900,7 @@ function viewSetup(){
     <div class="seg">${[1,2,3,4,5,6,7,8].map(n=>`<button data-act="k" data-v="${n}" class="${s.k===n?'on':''}">${ar(n)}</button>`).join('')}</div>
     <p class="hint">عدد النجمات التي تحفظها وتضبطها كل يوم. ربط المحفوظ: آخر ${ar(8*s.k)} نجمة حفظتها.</p>
     <label class="f">يبدأ تثبيت الجديد من صلاة</label>
-    <div class="seg tgrid">${[3,4,0,1,2].map(i=>`<button data-act="sstart0" data-v="${i}" class="${s.order[0]===i?'on':''}">${PR_N[i]}</button>`).join('')}</div>
+    <div class="seg tgrid">${[0,1,2,3,4].map(i=>`<button data-act="sstart0" data-v="${i}" class="${s.order[0]===i?'on':''}">${PR_N[i]}</button>`).join('')}</div>
     <p class="hint">يُقرأ الجديد مع كل صلاة من الخمس بالترتيب الذي تختاره، ويمكنك تعديل الترتيب كاملًا من الإعدادات.</p>
    </section>
    <section class="card"><div class="step"><span>٤</span><h3>ما ضبطتَه مسبقًا (اختياري)</h3></div>
@@ -1135,6 +1156,7 @@ function viewSettings(){
   return `
   <header class="hero" style="padding-bottom:40px"><div class="wrap"><div class="hero-top"><div class="brand"><i><svg class="pk" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 27 L12 11 L16 17 L21 8 L30 27 Z" fill="currentColor" opacity=".9"/><path d="M21 8 L21 2.5 L26 4.2 L21 5.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.3 12.4 L21 8 L23.6 12.2 L21.8 11.2 L20.4 12.6 Z" fill="#fff" opacity=".55"/></svg></i>الإعدادات</div></div></div></header>
   <main class="wrap stack" style="margin-top:-18px;position:relative;z-index:2">
+   ${pwaCard()}
    <button class="btn line block" data-act="about" style="min-height:50px">عن «ثبات» وأهدافه</button>
    <section class="card"><h2 style="margin:0 0 8px;font-family:var(--display)">المظهر</h2>
     <div class="pal"><button data-act="spal" data-v="a" class="${S.theme==='a'?'on':''}"><div class="sw"><i style="background:#1d2742"></i><i style="background:#b8934c"></i><i style="background:#f3eee4"></i></div><b>الليلي الذهبي</b></button>
@@ -1621,6 +1643,7 @@ document.addEventListener('click',e=>{
   else if(a==='tyadd'){const t=document.getElementById('tyn').value.trim(); if(t&&!types().includes(t)){S.types=types().slice();S.types.push(t);} }
   else if(a==='tydel'){const i=+el.dataset.i,old=types()[i]; if(types().length>1){S.types=types().filter((_,j)=>j!==i); const fb=S.types.includes('ملاحظة عامة')?'ملاحظة عامة':S.types[0]; S.notes.forEach(n=>{if(n.type===old)n.type=fb;}); toast={msg:'حُذف العنوان',sub:'نُقلت ملاحظاته إلى «'+fb+'».',plain:1};} else toast={msg:'لا يمكن حذف آخر عنوان',plain:1}; }
   else if(a==='tyreset'){S.types=NOTE_TYPES.slice();}
+  else if(a==='pwainstall'){ const b=window.__bip; if(b){ b.prompt(); window.__bip=null; } render(); return; }
   else if(a==='ojopen'){UI.oj=UI.oj===+el.dataset.j?null:+el.dataset.j;}
   else if(a==='ojtoggle'){const j=+el.dataset.j; oldMemApply(()=>{ for(let r=1;r<=8;r++){ const id=(j-1)*8+r; if(!(id in S.mem)) S.mem[id]=OLD; } });}
   else if(a==='ortoggle'){const id=+el.dataset.id; oldMemApply(()=>{ if(!(id in S.mem)) S.mem[id]=OLD; });}
