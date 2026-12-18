@@ -949,7 +949,7 @@ function viewToday(){
 
   const jDone=J.length&&p.jan;
   const jan=`<section class="card sec ${jDone?'cdone':''} ${UI['o-J']?'open':''}" id="sec-J">${secHead('J','j','ربط المحفوظ',jDone?'قرأتَه اليوم، أحسنت':(J.length?sep('آخر ما حفظتَ',ar(J.length)+' نجمة'):'آخر ما حفظتَ'),jDone)}<div class="cbody">
-    ${J.length?runsHtml(J)+`<button class="btn line block recbtn" data-act="recite" data-scope="J" style="margin-bottom:8px">سمّع وصحّح قراءتك</button><button class="btn block ${p.jan?'done':'sub'}" data-act="jan">${p.jan?'✓ قرأتُ ربط المحفوظ':'قرأتُ ربط المحفوظ كاملًا'}</button>`:'<p class="hint">لا ربط محفوظ اليوم. تدخله أول نجمة تحفظها، ويكبر حتى يستقر على آخر ${ar(8*S.k)} نجمة حفظتها.</p>'}</div></section>`;
+    ${J.length?runsHtml(J)+`<button class="btn line block recbtn" data-act="recite" data-scope="J" style="margin-bottom:8px">سمّع وصحّح قراءتك</button><button class="btn block ${p.jan?'done':'sub'}" data-act="jan">${p.jan?'✓ قرأتُ ربط المحفوظ':'قرأتُ ربط المحفوظ كاملًا'}</button>`:`<p class="hint">لا ربط محفوظ اليوم. تدخله أول نجمة تحفظها، ويكبر حتى يستقر على آخر ${ar(8*S.k)} نجمة حفظتها.</p>`}</div></section>`;
   const inJ=RV.all.length-needRev.length;
   const rDone=needRev.length&&p.rev;
   const rev=`<section class="card sec ${rDone?'cdone':''} ${UI['o-R']?'open':''}" id="sec-R">${secHead('R','r','المراجعة الدورية',rDone?'راجعتَ ورد اليوم، بارك الله فيك':sep('اليوم '+ar((S.day-S.cycle.start)%7+1)+' من ٧',ar(needRev.length)+' نجمة'),rDone)}<div class="cbody">
