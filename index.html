@@ -1649,9 +1649,8 @@ function viewMushafFull(){
    ${page}
    <div class="mfbar2"><div class="mfab in"><button data-act="mnext" ${p>=604?'disabled':''} aria-label="الصفحة التالية" class="big">←</button><button data-act="mprev" ${p<=1?'disabled':''} aria-label="الصفحة السابقة">→</button><button data-act="mfullx" aria-label="خروج من ملء الشاشة">✕</button></div><span class="num">صفحة ${ar(p)}</span></div></div>`;
 }
-async function enterFull(){ mfull=true; render(); window.scrollTo(0,0); try{ const el=document.documentElement; if(el.requestFullscreen&&!document.fullscreenElement) await el.requestFullscreen(); }catch(e){} }
-async function exitFull(){ mfull=false; try{ if(document.fullscreenElement) await document.exitFullscreen(); }catch(e){} render(); }
-document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement&&mfull){ mfull=false; render(); } });
+async function enterFull(){ mfull=true; render(); window.scrollTo(0,0); }
+async function exitFull(){ mfull=false; render(); }
 
 
 /* ===== العرض ===== */
